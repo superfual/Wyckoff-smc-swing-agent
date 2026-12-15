@@ -6,6 +6,23 @@
 
 ---
 
+## Independent Wyckoff and SMC brains
+
+Standalone **WYCKOFF_ONLY** and **SMC_ONLY** now inherit the original detectors,
+closed-candle validation, risk engine and Spot execution guard. Each can produce
+its own read-only BUY_READY candidate without approval from the other method.
+The original combined pipeline remains available.
+
+- [Wyckoff brain instructions](agent/wyckoff-brain.md)
+- [SMC brain instructions](agent/smc-brain.md)
+- [Usage, shared safeguards and limitations](docs/INDEPENDENT_BRAINS.md)
+- [Run either brain manually on GitHub](../../actions/workflows/independent-spot-brains.yml)
+
+```bash
+python scripts/run_spot_brain.py --method wyckoff --symbol BTCUSDT --interval 4h
+python scripts/run_spot_brain.py --method smc --symbol SOLUSDT --interval 1h
+```
+
 ## Run the deterministic demo
 
 Open the judge-facing dashboard:
@@ -1118,3 +1135,4 @@ Using liquid or large-cap assets does not eliminate market risk or the possibili
 ## 📄 License
 
 MIT License
+

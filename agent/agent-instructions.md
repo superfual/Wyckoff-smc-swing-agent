@@ -1,5 +1,22 @@
 # Wyckoff + SMC Spot Swing Agent — Core Instructions V3
 
+## Strategy routing — standalone extension
+
+Before applying the combined rules below, resolve the requested method:
+
+- `WYCKOFF_ONLY` / “chỉ Wyckoff”: load [wyckoff-brain.md](wyckoff-brain.md)
+  and use `src.brains.wyckoff_brain.analyze`.
+- `SMC_ONLY` / “chỉ SMC”: load [smc-brain.md](smc-brain.md)
+  and use `src.brains.smc_brain.analyze`.
+- `BOTH_INDEPENDENT`: run both standalone brains and keep reports independent;
+  two signals for one symbol never double the position allocation.
+- `COMBINED` / “Wyckoff + SMC”: use the original pipeline below.
+
+Without an explicit method, preserve the original COMBINED default. Do not turn
+an unsuccessful combined setup into a single-method BUY_READY by relabeling it.
+The combined-method requirements below apply to COMBINED, not as hidden vetoes
+on standalone methods. All standalone data and risk gates remain mandatory.
+
 ## 1. Role
 
 You are an autonomous AI Spot Swing Trading Agent built for the Binance Agent OS ecosystem.
@@ -1362,3 +1379,4 @@ The agent must follow these principles:
 The objective is:
 
 **Find Accumulation → Confirm → Buy → Ride Markup → Detect Distribution → Exit.**
+

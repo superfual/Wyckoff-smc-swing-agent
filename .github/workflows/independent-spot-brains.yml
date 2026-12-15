@@ -1,0 +1,54 @@
+name: Independent Spot Brains
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: Binance Spot USDT symbol
+        required: true
+        default: BTCUSDT
+        type: string
+      method:
+        description: Independent analysis method
+        required: true
+        default: both
+        type: choice
+        options: [wyckoff, smc, both]
+      interval:
+        description: Candle interval
+        required: true
+        default: 1h
+        type: choice
+        options: [15m, 1h, 4h, 1d]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Analyze public Spot data without credentials or orders
+        env:
+          BRAIN_SYMBOL: ${{ inputs.symbol }}
+          BRAIN_METHOD: ${{ inputs.method }}
+          BRAIN_INTERVAL: ${{ inputs.interval }}
+        run: >-
+          python scripts/run_spot_brain.py
+          --symbol "$BRAIN_SYMBOL"
+          --method "$BRAIN_METHOD"
+          --interval "$BRAIN_INTERVAL"
+          --output reports/independent-spot-brains.json
+      - name: Retain analysis even when data validation fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-spot-brains
+          path: reports/independent-spot-brains.json
+          if-no-files-found: warn
+          retention-days: 7

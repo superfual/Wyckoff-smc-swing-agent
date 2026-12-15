@@ -63,6 +63,21 @@ def fetch_closed_klines(
     query = urlencode({"symbol": symbol, "interval": interval, "limit": count + OVERFETCH})
     url = BASE_URL + "/fapi/v1/klines?" + query
     payload = (request_json or _read_public_json)(url)
+    return validate_closed_klines(payload, interval, count, now_ms=now_ms)
+
+
+def validate_closed_klines(payload: object, interval: str, count: int, *, now_ms: int) -> list[list]:
+    """Pure shared validation for native Binance klines from either market.
+
+    No network access. The caller must verify symbol/market/interval provenance.
+    Close time equal to now_ms is eligible; running/future bars are excluded.
+    """
+    if interval not in INTERVAL_MS:
+        raise FuturesDataError("INVALID_INTERVAL")
+    if type(count) is not int or not 1 <= count <= 990:
+        raise FuturesDataError("INVALID_CANDLE_COUNT")
+    if type(now_ms) is not int or now_ms <= 0:
+        raise FuturesDataError("INVALID_CLOCK")
     if not isinstance(payload, list):
         raise FuturesDataError("INVALID_KLINES_PAYLOAD")
     delta = INTERVAL_MS[interval]
@@ -80,11 +95,12 @@ def fetch_closed_klines(
         if previous_open is not None and opened <= previous_open:
             raise FuturesDataError("UNORDERED_OR_DUPLICATE_CANDLES")
         previous_open = opened
-        if opened % delta or closed != opened + delta - 1:
+        if (float(row[0]) != opened or float(row[6]) != closed
+                or opened < 0 or opened % delta or closed != opened + delta - 1):
             raise FuturesDataError("INCORRECT_CANDLE_INTERVAL")
         if not all(map(math.isfinite, (o, h, l, c, v))) or l <= 0 or v < 0 or h < max(o, c, l) or l > min(o, c):
             raise FuturesDataError("INVALID_OHLCV")
-        if closed < now_ms:
+        if closed <= now_ms:
             valid.append(row)
     selected = valid[-count:]
     if len(selected) != count:
@@ -92,7 +108,7 @@ def fetch_closed_klines(
     opens = [int(row[0]) for row in selected]
     if any(b - a != delta for a, b in zip(opens, opens[1:])):
         raise FuturesDataError("GAP_IN_CLOSED_CANDLES")
-    expected_latest_open = (now_ms // delta - 1) * delta
+    expected_latest_open = ((now_ms + 1) // delta - 1) * delta
     if opens[-1] != expected_latest_open:
         raise FuturesDataError("STALE_OR_FUTURE_LAST_CANDLE")
     return selected
@@ -108,3 +124,4 @@ def collect_futures_market(symbol: str, *, now_ms: int | None = None, request_js
     # Closed 15m close is an observed reference, NOT a claimed live ticker.
     reference_price = float(bars["15m"][-1][4])
     return build_market_data(symbol, reference_price, bars["1d"], bars["4h"], bars["1h"], bars["15m"])
+
